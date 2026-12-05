@@ -1,6 +1,6 @@
 // Offline-Betrieb: speichert die App auf dem Gerät. Bei jeder neuen Version ändert sich CACHE.
-const CACHE = "rep-ladder-54b0900f";
-const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png"];
+const CACHE = "rep-ladder-54b0900f-2";
+const FILES = ["./", "./index.html", "./manifest.webmanifest", "./icon-192.png", "./icon-512.png", "./apple-touch-icon.png", "./apple-touch-icon.png?v=2"];
 self.addEventListener("install", e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
 });
