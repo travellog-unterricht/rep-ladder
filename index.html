@@ -95,6 +95,11 @@ li { flex-wrap: wrap; }
 .steplist button.now { background: var(--bg); outline: 2px solid var(--accent); }
 .steplist button.now em { color: var(--accent); font-weight: 700; }
 .steplist button.past span { color: var(--muted); text-decoration: line-through; }
+.steplist .sl-row { display: flex; align-items: center; gap: 2px; }
+.steplist .sl-row > button:first-child { flex: 1; width: auto; min-width: 0; }
+.steplist .sl-swap { flex: none; width: 44px; min-height: 44px; justify-content: center; color: var(--muted); }
+.steplist .sl-swap svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.tsetup-hint { margin: 0; font-size: 12px; color: var(--muted); }
 .steplist .sl-note { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
 .excl summary { display: flex; justify-content: space-between; gap: 12px; align-items: center; min-height: 44px; cursor: pointer; list-style: none; font-weight: 600; }
 .excl summary::-webkit-details-marker { display: none; }
@@ -722,7 +727,8 @@ li.done .bar { background: var(--done); }
       <li>Unter Einstellungen kannst du Warm-up und Cool-Down zuschalten, eine kurze Variante mit 15 Minuten wählen, Zeiten selbst messen und ein Wochenziel festlegen.</li>
       <li>Bei Übungen mit Hanteln, Kettlebell oder Sandsack kannst du dein Gewicht eintragen: Öffne die Kurzanleitung über das Bild oder das Fragezeichen, oder tippe bei der nächsten Übung auf „kg eintragen“. Die Übersicht steht unter Statistik.</li>
       <li>Unter Einstellungen → Ton &amp; Musik kannst du Sprachansagen einschalten. Dann sagt die App die nächste Übung an.</li>
-      <li>Der Tauschen-Knopf an einer Übung tauscht sie aus. Dort kannst du auch einen Bereich für heute schonen (Knie, Schulter, Handgelenk, unterer Rücken oder Springen). Die App meidet dann heute alle Übungen, die ihn belasten. Die Zuordnung ist eine Einschätzung und ersetzt keinen ärztlichen Rat.</li>
+      <li>Auch im Warm-up und im Cool-Down tauscht der Tauschen-Knopf neben einer Übung sie gegen eine andere aus, solange der Teil noch nicht läuft. Auf dem Startbildschirm kannst du unter „Ändern“ Warm-up und Cool-Down für das kommende Training ausschalten. Dauerhaft geht das unter Einstellungen.</li>
+      <li>Der Tauschen-Knopf an einer Übung tauscht sie aus. Ersetzte Übungen kommen an diesem Tag nicht mehr als Zusatzübung dran. Dort kannst du auch einen Bereich für heute schonen (Knie, Schulter, Handgelenk, unterer Rücken oder Springen). Die App meidet dann heute alle Übungen, die ihn belasten. Die Zuordnung ist eine Einschätzung und ersetzt keinen ärztlichen Rat.</li>
       <li>Beendest du eine Übung oder einen Satz mit „Fertig“, bevor die Zeit um ist, merkt sich die App die kürzere Zeit. Ab dem nächsten Training dauert die Übung dann nur noch so lange. Unter Einstellungen bei „Zeiten messen“ siehst und löschst du diese Zeiten.</li>
       <li>In jeder Pause kannst du mit „+15 Sek.“ verlängern und mit „Zurück zur Übung“ in die letzte Übung zurückspringen.</li>
       <li>Wird das Training unterbrochen, etwa weil der Bildschirm gesperrt war, hält die App den Timer an und fragt beim Zurückkommen nach.</li>
@@ -790,7 +796,7 @@ li.done .bar { background: var(--done); }
         <div class="tinfo"><span class="tphase" id="tphase">Bereit</span><span class="tname" id="tname"></span></div>
         <span class="tclockwrap"><span class="tclock" id="tclock">0:30</span><span class="tplan" id="tplan" hidden></span></span>
       </div>
-      <button type="button" class="tsetup" id="tsetup" aria-expanded="false" aria-controls="tstufe tfocusrow tdauer" hidden><span id="tsetup-text"></span><b id="tsetup-act">Ändern</b></button>
+      <button type="button" class="tsetup" id="tsetup" aria-expanded="false" aria-controls="tstufe tfocusrow tdauer twarmrow tcoolrow" hidden><span id="tsetup-text"></span><b id="tsetup-act">Ändern</b></button>
       <div class="tpause" id="tstufe" role="group" aria-label="Trainingsstufe">
         <span>Stufe</span>
         <button type="button" data-stufe="leicht">Leicht</button>
@@ -812,6 +818,17 @@ li.done .bar { background: var(--done); }
         <button type="button" data-dauer="normal">30 Min.</button>
         <button type="button" data-dauer="kurz">15 Min.</button>
       </div>
+      <div class="tpause" id="twarmrow" role="group" aria-label="Warm-up für das kommende Training" hidden>
+        <span>Warm-up</span>
+        <button type="button" data-wc="warm" data-on="1">An</button>
+        <button type="button" data-wc="warm" data-on="0">Aus</button>
+      </div>
+      <div class="tpause" id="tcoolrow" role="group" aria-label="Cool-Down für das kommende Training" hidden>
+        <span>Cool-Down</span>
+        <button type="button" data-wc="cool" data-on="1">An</button>
+        <button type="button" data-wc="cool" data-on="0">Aus</button>
+      </div>
+      <p class="tsetup-hint" id="tsetup-hint" hidden>Warm-up und Cool-Down gelten hier nur für das kommende Training. Dauerhaft änderst du sie unter Einstellungen.</p>
       <div class="trate" id="trate" hidden>
         <span id="trate-q"></span>
         <div class="trate-btns"><button type="button" data-effort="1">Leicht</button><button type="button" data-effort="2">Mittel</button><button type="button" data-effort="3">Schwer</button></div>
@@ -1170,6 +1187,9 @@ function save() {
 // Weitere Optionen: Aufwärmen, Dehnen, Zeiten messen, kurzes Training, Wochenziel.
 let OPT = { warm: false, cool: false, measure: false, short: false, goal: 4, focus: "" };
 try { const o = JSON.parse(localStorage.getItem("sportapp-optionen")); if (o) OPT = { ...OPT, ...o }; } catch (e) {}
+// Warm-up und Cool-Down laufen, wenn sie in den Einstellungen an sind und nicht nur für das kommende Training ausgeschaltet wurden.
+function warmOn() { return OPT.warm && !state.noWarm; }
+function coolOn() { return OPT.cool && !state.noCool; }
 function saveOpt() { try { localStorage.setItem("sportapp-optionen", JSON.stringify(OPT)); } catch (e) {} }
 // Mindestzeit: 30 Minuten, beim kurzen Training 15 Minuten reine Übungszeit.
 function minTotal() { return OPT.short ? 15 * 60 : 30 * 60; }
@@ -1310,7 +1330,44 @@ function warmToday() {
   const pool = WARMUP.slice();
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
   const chosen = pool.slice(0, 4).sort((a, b) => WARMUP.indexOf(a) - WARMUP.indexOf(b));
-  return [...chosen, WARM_LAST].flatMap(x => toSteps(x, x.sided ? 30 : 60));
+  return applyStepRep("warm", [...chosen, WARM_LAST]).flatMap(x => toSteps(x, x.sided ? 30 : 60));
+}
+// Selbst ausgetauschte Warm-up- und Cool-Down-Übungen (gelten für den ganzen Tag).
+function stepPool(kind) { return kind === "warm" ? [...WARMUP, WARM_LAST] : [...COOLDOWN, COOL_LAST]; }
+function applyStepRep(kind, list) {
+  const map = (state.stepRep && state.stepRep[kind]) || {}, all = stepPool(kind), out = [];
+  list.forEach(x => {
+    const r = map[x.name] && all.find(y => y.name === map[x.name]);
+    out.push(r && !list.includes(r) && !out.includes(r) ? r : x);
+  });
+  return out;
+}
+// Darf die Auswahl gerade geändert werden? Nicht, solange das Warm-up bzw. Cool-Down läuft oder schon vorbei ist.
+function stepSwapOk(kind) {
+  return kind === "warm" ? !timer.warmed && timer.phase !== "warm" : timer.phase !== "cool" && timer.phase !== "prepcool";
+}
+// Tauscht eine Übung gegen eine andere, die heute noch nicht dran war. Beim Dehnen möglichst für dieselbe Körperregion.
+function swapStep(kind, name) {
+  const all = stepPool(kind);
+  const shown = (kind === "warm" ? warmToday() : coolToday()).map(e => e[3] || e[0]);
+  const gone = (state.stepGone && state.stepGone[kind]) || [];
+  let pool = all.filter(x => !shown.includes(x.name) && !gone.includes(x.name));
+  if (!pool.length) pool = all.filter(x => !shown.includes(x.name));
+  if (!pool.length) return false;
+  if (kind === "cool") {
+    const cur = all.find(x => x.name === name);
+    const same = cur ? pool.filter(x => x.regions.some(r => cur.regions.includes(r))) : [];
+    if (same.length) pool = same;
+  }
+  const n = pool[Math.floor(Math.random() * pool.length)];
+  state.stepRep = state.stepRep || {}; state.stepGone = state.stepGone || {};
+  const map = state.stepRep[kind] = state.stepRep[kind] || {};
+  const key = Object.keys(map).find(k => map[k] === name) || name;
+  map[key] = n.name;
+  const g = state.stepGone[kind] = state.stepGone[kind] || [];
+  if (!g.includes(name)) g.push(name);
+  save();
+  return true;
 }
 // Teile von Warm-up oder Cool-Down: beide Seiten einer Übung zusammengefasst (für Übersicht und Druck).
 function stepGroups(list) {
@@ -1325,7 +1382,7 @@ function stepGroups(list) {
 function stepTotal(list) { return list.reduce((sum, e) => sum + stepSecs(e), 0); }
 // Zusätzliche Zeit durch Warm-up und Cool-Down samt den festen Übergängen.
 function extraSecs() {
-  return (OPT.warm ? stepTotal(warmToday()) + TRANSITION : 0) + (OPT.cool ? stepTotal(coolToday()) + TRANSITION : 0);
+  return (warmOn() ? stepTotal(warmToday()) + TRANSITION : 0) + (coolOn() ? stepTotal(coolToday()) + TRANSITION : 0);
 }
 // Belastung je Körperregion im heutigen Training: Übungszeit mal Intensität der erledigten Übungen.
 function regionLoad() {
@@ -1360,7 +1417,7 @@ function coolToday() {
   });
   COOLDOWN.filter(x => !chosen.includes(x)).sort((a, b) => score(b) - score(a)).forEach(x => { if (chosen.length < 3) chosen.push(x); });
   chosen.sort((a, b) => COOLDOWN.indexOf(a) - COOLDOWN.indexOf(b));
-  return [...chosen.flatMap(x => toSteps(x, 60)), ...toSteps(COOL_LAST, 60)];
+  return applyStepRep("cool", [...chosen, COOL_LAST]).flatMap(x => toSteps(x, 60));
 }
 function stepsMinutes(list) { return Math.round(list.reduce((sum, e) => sum + stepSecs(e), 0) / 60); }
 // Ansage eines Schritts, englische Namen mit englischer Stimme.
@@ -1491,7 +1548,10 @@ function plan() {
   // Reicht der Tagesplan selbst mit 4 Zusatzübungen nicht für 30 Minuten,
   // werden einzelne Übungen (nicht selbst getauschte) gegen längere derselben Stufe ersetzt.
   const needStab = stabPossible();
-  while (workSecs(items) + maxFrom(maxBonus(), used, {}, needStab) < minTotal()) {
+  // Heute im Training ersetzte Übungen kommen an diesem Tag nicht als Zusatzübung dran.
+  const gone = new Set(state.replaced || []);
+  const usedB = () => new Set([...used, ...gone]);
+  while (workSecs(items) + maxFrom(maxBonus(), usedB(), {}, needStab) < minTotal()) {
     let best = null;
     // Zuerst nur Übungen, die zur Trainingsstufe passen, notfalls alle.
     for (const strict of [true, false]) {
@@ -1512,11 +1572,11 @@ function plan() {
     used.add(best.n);
   }
   const q = byPreference(bonusOrder(state.day));
-  const bonus = pickBonus(items, used, OPT.focus ? q.filter(n => REGION_OF[n] === OPT.focus).concat(q.filter(n => REGION_OF[n] !== OPT.focus)) : q);
+  const bonus = pickBonus(items, usedB(), OPT.focus ? q.filter(n => REGION_OF[n] === OPT.focus).concat(q.filter(n => REGION_OF[n] !== OPT.focus)) : q);
   // Selbst getauschte Zusatzübungen übernehmen, wenn Region und 30 Minuten passen.
   const withSwaps = bonus.map((n, k) => {
     const o = state.swaps[LEVELS.length + k];
-    return o && o !== n && allowedBonus(o) && !used.has(o) && !bonus.includes(o) && REGION_OF[o] === REGION_OF[n] ? o : n;
+    return o && o !== n && allowedBonus(o) && !used.has(o) && !gone.has(o) && !bonus.includes(o) && REGION_OF[o] === REGION_OF[n] ? o : n;
   });
   const base = workSecs(items);
   const pickList = base + withSwaps.reduce((sum, n) => sum + homeSecs(n), 0) >= minTotal() ? withSwaps : bonus;
@@ -1539,7 +1599,7 @@ function swap(i) {
   // Zusatzübungen nur gegen solche tauschen, mit denen die 30 Minuten erhalten bleiben.
   const slack = workSecs(items) - minTotal();
   const others = pool.filter(n => n !== items[i].name && (i < LEVELS.length ||
-    (!used.has(n) && REGION_OF[n] === REGION_OF[items[i].name] && secsFor(n, HOME_REPS[n]) >= items[i].secs - slack)));
+    (!used.has(n) && !(state.replaced || []).includes(n) && REGION_OF[n] === REGION_OF[items[i].name] && secsFor(n, HOME_REPS[n]) >= items[i].secs - slack)));
   if (!others.length) return;
   // In zufälliger Reihenfolge die erste Übung nehmen, mit der die 30 Minuten erreichbar bleiben.
   const prev = state.swaps[i];
@@ -2156,7 +2216,7 @@ function openAfter(skip) { return plan().map((_, i) => i).filter(i => !state.don
 function nextUpText() {
   const ph = timer.phase;
   const exText = i => repsText(i, true);
-  const afterLast = () => OPT.cool ? `Cool-Down (ca. ${Math.max(1, stepsMinutes(coolToday()))} Min.)` : "Geschafft! Training beendet";
+  const afterLast = () => coolOn() ? `Cool-Down (ca. ${Math.max(1, stepsMinutes(coolToday()))} Min.)` : "Geschafft! Training beendet";
   const L = timer.stepList || [];
   if (ph === "warm") return timer.step < L.length - 1 ? L[timer.step + 1][0] : `Pause, dann ${nextIndex() >= 0 ? exText(nextIndex()) : "Training"}`;
   if (ph === "cool") return timer.step < L.length - 1 ? L[timer.step + 1][0] : "Geschafft! Training beendet";
@@ -2168,11 +2228,11 @@ function nextUpText() {
     const rest = openAfter(timer.level);
     return rest.length ? `Pause, dann ${exText(rest[0])}` : afterLast();
   }
-  if (ph === "ready" && OPT.warm && !timer.warmed) return `Warm-up: ${warmToday()[0][0]}`;
+  if (ph === "ready" && warmOn() && !timer.warmed) return `Warm-up: ${warmToday()[0][0]}`;
   if (ph === "ready" || ph === "rest" || ph === "idle") {
     const rest = openAfter(-1);
     if (!rest.length) return "";
-    if (ph === "idle") return OPT.warm ? `Get Ready, dann Warm-up` : `Get Ready, dann ${exText(rest[0])}`;
+    if (ph === "idle") return warmOn() ? `Get Ready, dann Warm-up` : `Get Ready, dann ${exText(rest[0])}`;
     return rest.length > 1 ? `Danach: ${exText(rest[1])}` : `Danach: ${afterLast()}`;
   }
   return "";
@@ -2200,7 +2260,7 @@ function updateBig() {
   document.querySelector("#bv-next span").textContent = nxLabel;
   document.getElementById("bv-next-text").textContent = nx;
   // Get Ready vor dem Warm-up: erste Warm-up-Übung zeigen, danach kommt das Training.
-  if (timer.phase === "ready" && OPT.warm && !timer.warmed) {
+  if (timer.phase === "ready" && warmOn() && !timer.warmed) {
     const w = warmToday()[0], i0 = nextIndex();
     document.getElementById("bv-name").textContent = "Gleich: " + w[0];
     document.getElementById("bv-sub").textContent = "Warm-up";
@@ -2365,7 +2425,14 @@ function openSwap(i) {
     <div class="sh-row">${areas.map(a => `<button type="button" class="sh-btn" data-area="${a}">${AREA_LABEL[a]}</button>`).join("")}</div>` : ""}
     ${areas.length && locked ? `<p class="sh-hint">Schonen geht heute nicht mehr, weil schon eine Zusatzübung erledigt ist oder läuft.</p>` : ""}
     ${cur.length ? `<p class="sh-hint">Heute schon geschont: ${cur.join(", ")}.</p>` : ""}`);
-  document.getElementById("sw-go").onclick = () => { closeSheet(); swap(i); save(); render(); };
+  document.getElementById("sw-go").onclick = () => {
+    closeSheet();
+    const before = items[i].name;
+    swap(i);
+    const now = plan()[i];
+    if (now && now.name !== before) state.replaced = [...new Set([...(state.replaced || []), before])];
+    save(); render();
+  };
   document.querySelectorAll("#sh-body [data-area]").forEach(b => {
     b.onclick = () => {
       const snap = snapshot();
@@ -2550,13 +2617,22 @@ function renderStepLists() {
     const total = list.reduce((sum, e) => sum + stepSecs(e), 0);
     const activeStep = timer.phase === kind ? timer.step : -1;
     const finished = kind === "warm" ? !!timer.warmed && timer.phase !== "warm" : false;
-    el.innerHTML = `<h2><span>${title}</span><b>${fmt(total)}</b></h2>` + list.map((e, k) =>
-      `<button type="button" data-k="${k}" class="${k === activeStep ? "now" : (finished || (activeStep >= 0 && k < activeStep)) ? "past" : ""}"><img src="${stepPic(e)}" alt=""><span>${e[0]}</span><em>${fmt(stepSecs(e))}</em></button>`
-    ).join("") + (note ? `<p class="sl-note">${note}</p>` : "");
-    el.querySelectorAll("button").forEach(b => { b.onclick = () => openStepGuide(list[Number(b.dataset.k)], kind); });
+    const canSwap = stepSwapOk(kind);
+    el.innerHTML = `<h2><span>${title}</span><b>${fmt(total)}</b></h2>` + list.map((e, k) => {
+      const first = k === 0 || list[k - 1][3] !== e[3];
+      return `<div class="sl-row"><button type="button" data-k="${k}" class="${k === activeStep ? "now" : (finished || (activeStep >= 0 && k < activeStep)) ? "past" : ""}"><img src="${stepPic(e)}" alt=""><span>${e[0]}</span><em>${fmt(stepSecs(e))}</em></button>` +
+        (canSwap ? (first ? `<button type="button" class="swap sl-swap" data-n="${e[3] || e[0]}" aria-label="${e[3] || e[0]} austauschen">${ICON_SWAP}</button>` : `<span class="sl-swap"></span>`) : "") + `</div>`;
+    }).join("") + (note ? `<p class="sl-note">${note}</p>` : "");
+    el.querySelectorAll("button[data-k]").forEach(b => { b.onclick = () => openStepGuide(list[Number(b.dataset.k)], kind); });
+    el.querySelectorAll("button.sl-swap").forEach(b => {
+      b.onclick = () => {
+        const snap = snapshot();
+        if (swapStep(kind, b.dataset.n)) { render(); offerUndo(`${b.dataset.n} ausgetauscht`, snap); }
+      };
+    });
   };
-  box("warmlist", OPT.warm, "warm", "Warm-up", "");
-  box("coollist", OPT.cool, "cool", "Cool-Down", "Die Auswahl richtet sich nach den Körperregionen, die du heute am härtesten trainierst, und kann sich während des Trainings noch ändern.");
+  box("warmlist", warmOn(), "warm", "Warm-up", "");
+  box("coollist", coolOn(), "cool", "Cool-Down", "Die Auswahl richtet sich nach den Körperregionen, die du heute am härtesten trainierst, und kann sich während des Trainings noch ändern.");
 }
 /* ---------- Drucken ---------- */
 // Drucken geht nur, wenn die App eigenständig läuft (z. B. über Netlify), nicht eingebettet in Claude.
@@ -2564,7 +2640,7 @@ const CAN_PRINT = (() => { try { return window.self === window.top && typeof win
 // Abschnitte für das Trainingsblatt: Warm-up, Training, Cool-Down (nur wenn eingeschaltet).
 function printParts() {
   const items = plan();
-  const warm = OPT.warm ? stepGroups(warmToday()) : [], cool = OPT.cool ? stepGroups(coolToday()) : [];
+  const warm = warmOn() ? stepGroups(warmToday()) : [], cool = coolOn() ? stepGroups(coolToday()) : [];
   return { items, warm, cool, all: totalSecs(items) + extraSecs() };
 }
 function groupSub(x) {
@@ -2828,7 +2904,7 @@ function showExtra(prefix, rowId) {
   const cool = document.getElementById(prefix + "cool"), plus = document.getElementById(prefix + "plus"), back = document.getElementById(prefix + "back");
   cool.hidden = !canJumpToCool() && !inCool();
   cool.textContent = timer.phase === "cool" ? "Cool-Down beenden" : timer.phase === "prepcool" ? "Ohne Cool-Down beenden"
-    : OPT.cool ? (prefix === "t" ? "Zum Cool-Down springen" : "Zum Cool-Down") : "Training beenden";
+    : coolOn() ? (prefix === "t" ? "Zum Cool-Down springen" : "Zum Cool-Down") : "Training beenden";
   plus.hidden = !canExtend();
   back.hidden = !canGoBack();
   back.textContent = timer.phase === "setrest" ? "Zurück zum Satz" : "Zurück zur Übung";
@@ -2888,7 +2964,7 @@ function finishExercise() {
   SIGNAL.done();
   timer.measure = false;
   if (nextIndex() >= 0) { startPhase("rest"); return; }
-  if (OPT.cool) {
+  if (coolOn()) {
     // 30 Sekunden Pause, dann Dehnen.
     timer.stepList = coolToday(); timer.step = 0;
     runPhase("prepcool", TRANSITION);
@@ -2915,7 +2991,7 @@ function jumpToCool() {
   timer.measure = false;
   SIGNAL.done();
   // Ohne Cool-Down: Training direkt beenden.
-  if (!OPT.cool) { finishTraining(); return; }
+  if (!coolOn()) { finishTraining(); return; }
   startSteps("cool");
 }
 // Warm-up und Dehnen: Schritte nacheinander ohne Pause.
@@ -2966,7 +3042,7 @@ function measuredSecs() {
   return Math.max(0, (end - timer.startAt) / 1000);
 }
 function endPhase() {
-  if (timer.phase === "ready" && OPT.warm && !timer.warmed) {
+  if (timer.phase === "ready" && warmOn() && !timer.warmed) {
     timer.warmed = true;
     SIGNAL.go();
     startSteps("warm");
@@ -3133,8 +3209,16 @@ let setupOpen = false;
 function setupSummary() {
   const stufe = { leicht: "Leicht", normal: "Normal", hart: "Hart" }[STUFE] || "Normal";
   const fokus = !OPT.focus ? "Ganzer Körper" : OPT.focus === "Ganzkörper & Cardio" ? "Cardio" : OPT.focus;
-  return `${stufe} · ${fokus} · ${OPT.short ? "15 Min." : "30 Min."}`;
+  return `${stufe} · ${fokus} · ${OPT.short ? "15 Min." : "30 Min."}${OPT.warm && state.noWarm ? " · ohne Warm-up" : ""}${OPT.cool && state.noCool ? " · ohne Cool-Down" : ""}`;
 }
+document.querySelectorAll("#twarmrow button, #tcoolrow button").forEach(b => {
+  b.onclick = () => {
+    if (timer.phase !== "idle" || state.done.length) return;
+    const key = b.dataset.wc === "warm" ? "noWarm" : "noCool";
+    if (b.dataset.on === "1") delete state[key]; else state[key] = true;
+    save(); render();
+  };
+});
 document.getElementById("tsetup").onclick = () => { setupOpen = !setupOpen; updateTimer(); };
 function updateTimer() {
   showRate();
@@ -3175,6 +3259,12 @@ function updateTimer() {
     document.querySelectorAll("#tstufe button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.stufe === STUFE)));
     document.getElementById("tdauer").hidden = !canSetup || !setupOpen;
     document.getElementById("tfocusrow").hidden = !canSetup || !setupOpen;
+    const showWC = canSetup && setupOpen;
+    document.getElementById("twarmrow").hidden = !showWC || !OPT.warm;
+    document.getElementById("tcoolrow").hidden = !showWC || !OPT.cool;
+    document.getElementById("tsetup-hint").hidden = !showWC || !(OPT.warm || OPT.cool);
+    document.querySelectorAll("#twarmrow button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.on === "1") === !state.noWarm)));
+    document.querySelectorAll("#tcoolrow button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.on === "1") === !state.noCool)));
     document.querySelectorAll("#tdauer button, #s-dauer button").forEach(b => b.setAttribute("aria-pressed", String((b.dataset.dauer === "kurz") === OPT.short)));
     skip.hidden = true; stop.hidden = true;
     updateBig();
@@ -3190,6 +3280,7 @@ function updateTimer() {
     main.hidden = false; main.textContent = timer.running ? "Anhalten" : "Weiter";
     document.getElementById("tshuffle").hidden = true; document.getElementById("tagain").hidden = true;
     document.getElementById("tstufe").hidden = true; document.getElementById("tdauer").hidden = true; document.getElementById("tfocusrow").hidden = true;
+    ["twarmrow", "tcoolrow", "tsetup-hint"].forEach(id => { document.getElementById(id).hidden = true; });
     skip.hidden = false; skip.textContent = timer.phase === "prepcool" ? "Pause überspringen" : timer.phase === "warm" && timer.step === list.length - 1 ? "Zum Training" : "Weiter";
     stop.hidden = timer.running;
     updateBig();
@@ -3223,6 +3314,7 @@ function updateTimer() {
   document.getElementById("tstufe").hidden = true;
   document.getElementById("tdauer").hidden = true;
   document.getElementById("tfocusrow").hidden = true;
+  ["twarmrow", "tcoolrow", "tsetup-hint"].forEach(id => { document.getElementById(id).hidden = true; });
   main.textContent = timer.running ? "Anhalten" : "Weiter";
   skip.hidden = false;
   skip.textContent = timer.measure && timer.phase === "work" ? "Fertig" : timer.phase === "work" && st && timer.set < timer.sets ? `${st.unit} fertig`
@@ -3303,8 +3395,8 @@ function render() {
   const doneCount = items.length - open.length;
   let openSecs = open.reduce((sum, i) => sum + items[i].total + REST, 0) - REST + READY;
   // Warm-up und Cool-Down gehören zum Workout, wenn sie eingeschaltet sind.
-  if (open.length && OPT.warm && !timer.warmed && !state.done.length) openSecs += stepTotal(warmToday()) + TRANSITION;
-  if (open.length && OPT.cool) openSecs += stepTotal(coolToday()) + TRANSITION;
+  if (open.length && warmOn() && !timer.warmed && !state.done.length) openSecs += stepTotal(warmToday()) + TRANSITION;
+  if (open.length && coolOn()) openSecs += stepTotal(coolToday()) + TRANSITION;
   document.getElementById("date").textContent =
     new Date().toLocaleDateString("de-DE", { weekday: "long", day: "numeric", month: "long" });
   document.getElementById("left").textContent = open.length ? `ca. ${Math.round(openSecs / 60)} Min. übrig` : "Alles erledigt";
@@ -3437,13 +3529,13 @@ document.querySelectorAll("#s-pause button").forEach(b => {
 });
 // Nach dem Training: komplett neue Übungen auslosen oder dieselben noch einmal machen.
 document.getElementById("tshuffle").onclick = () => {
-  state.done = []; delete state.started; delete state.ended;
+  state.done = []; delete state.started; delete state.ended; delete state.noWarm; delete state.noCool;
   Object.keys(state.swaps).forEach(k => { if (Number(k) >= LEVELS.length) delete state.swaps[k]; });
   rerollWith(() => LEVELS.forEach((_, i) => swap(i)));
   save(); render(); window.scrollTo({ top: 0 });
 };
 document.getElementById("tagain").onclick = () => {
-  state.done = []; delete state.started; delete state.ended;
+  state.done = []; delete state.started; delete state.ended; delete state.noWarm; delete state.noCool;
   save(); render(); window.scrollTo({ top: 0 });
 };
 
